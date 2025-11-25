@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-store" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Multi Associados — Gestão Empresarial</title>
+  <style>
+    :root{
+      --bg:#0f1320; --bg-2:#151a2c; --panel:#1b2240;
+      --accent:#6ee7f3; --accent-2:#48b6f2; --text:#e6eaf4; --muted:#97a0b8;
+      --danger:#ff6b6b; --ok:#5ad46a; --warn:#f4b942;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:12px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%; background:linear-gradient(180deg,#0e1120,#0b0e19 55%,#0e1324); color:var(--text); font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif; margin:0}
+    a{color:var(--accent)}
+    .app{display:none; height:100%}
+    header.topbar{display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:var(--bg-2); border-bottom:1px solid #222a46; position:sticky; top:0; z-index:3}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); box-shadow:var(--shadow)}
+    .brand h1{font-size:18px; margin:0}
+    .date{color:var(--muted); font-size:13px}
+    .userbar{display:flex; align-items:center; gap:10px}
+    .userbar .btn{padding:8px 12px; border-radius:10px; border:1px solid #2b3358; background:#11162a; color:var(--text); cursor:pointer}
+    .userbar .btn.accent{background:linear-gradient(135deg,#203b62,#1b2d4f); border-color:#2a4a7c}
+    .layout{display:grid; grid-template-columns:260px 1fr; height:calc(100% - 60px)}
+    .sidebar{background:var(--bg-2); border-right:1px solid #222a46; padding:14px; overflow:auto}
+    .search{display:flex; gap:8px; margin-bottom:12px}
+    .search input{width:100%; background:#0f1426; border:1px solid #263057; border-radius:10px; padding:10px 12px; color:var(--text)}
+    .nav{display:flex; flex-direction:column; gap:8px}
+    .nav .item{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; color:var(--text); text-decoration:none; border:1px solid transparent; cursor:pointer}
+    .nav .item:hover{background:#131a33; border-color:#27315a}
+    .nav .item.active{background:linear-gradient(135deg,#172042,#141b36); border-color:#2c3865}
+    .nav .label{font-size:14px}
+    .main{padding:18px; overflow:auto}
+    .panel{background:var(--panel); border:1px solid #2a3257; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-bottom:16px}
+    .panel h2{margin:0 0 12px 0; font-size:18px}
+    .panel .actions{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px}
+    .btn{background:#11162a; color:var(--text); border:1px solid #2b3358; border-radius:10px; padding:8px 12px; cursor:pointer}
+    .btn:hover{border-color:#3a4574}
+    .btn.ok{background:#15331f; border-color:#2d6a3a}
+    .btn.warn{background:#332915; border-color:#6a552d}
+    .btn.danger{background:#2c1414; border-color:#6a2d2d}
+    .btn.accent{background:linear-gradient(135deg,#1a2a4a,#15305a); border-color:#2a4a7c}
+    .grid{display:grid; gap:10px}
+    .grid.cols-2{grid-template-columns:1fr 1fr}
+    .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+    label{font-size:13px; color:var(--muted)}
+    input, select, textarea{width:100%; background:#0f1426; border:1px solid #2a3257; border-radius:10px; padding:10px 12px; color:var(--text)}
+    textarea{min-height:90px; resize:vertical}
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th, td{border-bottom:1px solid #2a3257; padding:10px; text-align:left}
+    th{color:#b8c0d6; background:#141a33; position:sticky; top:0}
+    tr:hover td{background:#111735}
+    .empty{color:var(--muted); font-size:14px; padding:14px}
+    .gate{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(1200px 800px at 50% 40%, rgba(37,56,96,.35), rgba(10,12,20,.8)), #0b0e19; z-index:10}
+    .login-card{width:100%; max-width:520px; background:var(--panel); border:1px solid #2a3257; border-radius:16px; box-shadow:var(--shadow); padding:18px}
+    .login-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+    .login-title{display:flex; align-items:center; gap:10px}
+    .login-title .logo{width:42px; height:42px}
+    .login-title h2{margin:0; font-size:20px}
+    .login-sub{color:var(--muted); font-size:13px}
+    .login-form .row{display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px}
+    .login-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
+    .login-footer{display:flex; align-items:center; justify-content:space-between; margin-top:8px}
+    .link{color:var(--accent); cursor:pointer}
+    .modal-backdrop{position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:20}
+    .modal{width:100%; max-width:640px; background:var(--panel); border:1px solid #2a3257; border-radius:16px; padding:16px; box-shadow:var(--shadow)}
+    .modal h3{margin:0 0 8px 0}
+    .modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:10px}
+    .pills{display:flex; gap:6px; flex-wrap:wrap}
+    .pill{background:#0f1426; border:1px solid #2a3257; color:#b8c0d6; border-radius:999px; padding:6px 10px; font-size:12px}
+    footer{color:var(--muted); font-size:12px; padding:10px 18px; border-top:1px solid #222a46; background:var(--bg-2)}
+    .tabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px}
+    .tab{padding:8px 12px; border:1px solid #2a3257; border-radius:999px; cursor:pointer; background:#0f1426; color:#b8c0d6}
+    .tab.active{background:linear-gradient(135deg,#1a2a4a,#15305a); color:#e6eaf4}
+    @media (max-width:960px){
+      .layout{grid-template-columns:1fr}
+      .sidebar{display:none}
+      .main{padding:14px}
+      .grid.cols-3{grid-template-columns:1fr}
+      .grid.cols-2{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <!-- Gate (Login) -->
+  <section class="gate" id="gate">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-title">
+          <div class="logo"></div>
+          <div>
+            <h2>Entrar no sistema</h2>
+            <div class="login-sub" id="dateLine">terça-feira, 25 de novembro 2025</div>
+          </div>
+        </div>
+        <div class="pills">
+          <span class="pill">Multi Associados</span>
+          <span class="pill">Privado</span>
+          <span class="pill">Sessões seguras</span>
+        </div>
+      </div>
+      <div class="login-form">
+        <div class="row">
+          <div>
+            <label>Usuário</label>
+            <input id="loginUser" type="text" placeholder="ex.: admin" autocomplete="username"/>
+          </div>
+          <div>
+            <label>Senha</label>
+            <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password"/>
+          </div>
+        </div>
+        <div class="login-actions">
+          <button class="btn accent" id="btnLogin">Login</button>
+          <button class="btn" id="btnCancel">Cancelar</button>
+          <button class="btn" id="btnConfig">Configurar</button>
+          <button class="btn danger" id="btnQuit">Terminar o programa</button>
+        </div>
+        <div class="login-footer">
+          <span class="link" id="forgotLink">Esqueceu a senha?</span>
+          <span class="login-sub">Dica: admin / admin</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- App -->
+  <section class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Multi Associados — Gestão Empresarial</h1>
+          <div class="date" id="dateTop"></div>
+        </div>
+      </div>
+      <div class="userbar">
+        <button class="btn" id="openConfig">Configurações</button>
+        <button class="btn accent" id="logoutBtn">Sair</button>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="search">
+          <input id="globalSearch" type="search" placeholder="Buscar em todos os módulos..."/>
+        </div>
+        <nav class="nav" id="nav">
+          <!-- Essenciais -->
+          <div class="item active" data-view="clientes"><span class="label">Clientes</span></div>
+          <div class="item" data-view="contratos"><span class="label">Contratos</span></div>
+          <div class="item" data-view="equipe"><span class="label">Equipe</span></div>
+          <div class="item" data-view="gestao"><span class="label">Gestão</span></div>
+          <div class="item" data-view="financeiro"><span class="label">Financeiro</span></div>
+          <div class="item" data-view="reclamacoes"><span class="label">Reclamações</span></div>
+          <div class="item" data-view="projetos"><span class="label">Projetos</span></div>
+          <!-- Comercial -->
+          <div class="item" data-view="crm"><span class="label">CRM</span></div>
+          <div class="item" data-view="vendas"><span class="label">Vendas</span></div>
+          <div class="item" data-view="campanhas"><span class="label">Campanhas</span></div>
+          <div class="item" data-view="relatorios"><span class="label">Relatórios</span></div>
+          <!-- Operacional -->
+          <div class="item" data-view="documentos"><span class="label">Documentos</span></div>
+          <div class="item" data-view="estoque"><span class="label">Estoque</span></div>
+          <div class="item" data-view="fornecedores"><span class="label">Fornecedores</span></div>
+          <div class="item" data-view="suporte"><span class="label">Suporte</span></div>
+          <!-- Sistema -->
+          <div class="item" data-view="usuarios"><span class="label">Usuários</span></div>
+          <div class="item" data-view="microcredito"><span class="label">Microcrédito</span></div>
+          <div class="item" data-view="config"><span class="label">Configurações</span></div>
+        </nav>
+      </aside>
+      <main class="main">
+        <div id="view"></div>
+      </main>
+    </div>
+    <footer>
+      Muis Associados © 2025 — Dados mantidos no seu navegador (localStorage). Para produção, use API segura e banco de dados.
+    </footer>
+  </section>
+
+  <!-- Modal de Configuração -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3>Configurações do sistema</h3>
+      <div class="grid cols-2">
+        <div>
+          <label>Nome da empresa</label>
+          <input id="cfgCompany" type="text" placeholder="Multi Associados"/>
+        </div>
+        <div>
+          <label>Tema</label>
+          <select id="cfgTheme">
+            <option value="dark">Escuro</option>
+            <option value="light">Claro</option>
+          </select>
+        </div>
+        <div>
+          <label>Moeda padrão</label>
+          <input id="cfgCurrency" type="text" placeholder="MZN"/>
+        </div>
+        <div>
+          <label>Fuso horário</label>
+          <input id="cfgTZ" type="text" placeholder="Africa/Maputo"/>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="cfgClose">Fechar</button>
+        <button class="btn ok" id="cfgSave">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Utilidades e armazenamento
+    const $$ = sel => document.querySelector(sel);
+    const $$$ = sel => document.querySelectorAll(sel);
+    const store = {
+      get: (k, def=[]) => { try{ return JSON.parse(localStorage.getItem(k)) ?? def; }catch(e){ return def; } },
+      set: (k,val) => localStorage.setItem(k, JSON.stringify(val)),
+      del: k => localStorage.removeItem(k)
+    };
+    const session = {
+      userKey: 'ma:user',
+      set(u){ localStorage.setItem(this.userKey, JSON.stringify(u)); },
+      get(){ try{ return JSON.parse(localStorage.getItem(this.userKey)); } catch(e){ return null; } },
+      clear(){ localStorage.removeItem(this.userKey); }
+    };
+    function todayPT(){
+      const d = new Date();
+      const opts = {weekday:'long', day:'2-digit', month:'long', year:'numeric'};
+      return d.toLocaleDateString('pt-PT', opts);
+    }
+    function notify(msg){ alert(msg); }
+
+    // Data keys
+    const USERS_KEY = 'ma:users';
+    const CFG_KEY = 'ma:cfg';
+    const BENE_KEY = 'ma:beneficiarios';
+    const CRED_KEY = 'ma:creditos';
+    const PAY_KEY  = 'ma:pagamentos';
+
+    // Inicializadores
+    function ensureAdmin(){
+      const users = store.get(USERS_KEY);
+      if (!users.find(u => u.username==='admin')) {
+        users.push({id: cryptoRandomId(), name:'Administrador', email:'admin@local', username:'admin', password:'admin', role:'admin'});
+        store.set(USERS_KEY, users);
+      }
+    }
+    ensureAdmin();
+
+    // Aleatório simples
+    function cryptoRandomId(){
+      return 'id-' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
+    }
+
+    // Datas
+    $$('#dateLine').textContent = todayPT();
+    $$('#dateTop').textContent = todayPT();
+
+    // Login
+    function showApp(){ $$('#gate').style.display = 'none'; $$('#app').style.display = 'block'; }
+    function showGate(){ $$('#app').style.display = 'none'; $$('#gate').style.display = 'flex'; }
+
+    $$('#btnLogin').addEventListener('click', ()=>{
+      const u = $$('#loginUser').value.trim();
+      const p = $$('#loginPass').value;
+      const users = store.get(USERS_KEY);
+      const found = users.find(x => x.username===u && x.password===p);
+      if(found){
+        session.set({id:found.id, username:found.username, name:found.name, email:found.email, role:found.role, ts:Date.now()});
+        showApp();
+        notify('Sessão iniciada com sucesso.');
+      }else{
+        notify('Usuário ou senha inválidos.');
+      }
+    });
+    $$('#btnCancel').addEventListener('click', ()=>{ $$('#loginUser').value=''; $$('#loginPass').value=''; });
+    $$('#btnConfig').addEventListener('click', ()=> openConfigModal());
+    $$('#btnQuit').addEventListener('click', ()=>{
+      if(confirm('Deseja encerrar o programa?')) { session.clear(); showGate(); }
+    });
+
+    $$('#forgotLink').addEventListener('click', ()=>{
+      const email = prompt('Digite seu e-mail cadastrado para recuperar senha:');
+      if(!email) return;
+      const users = store.get(USERS_KEY);
+      const u = users.find(x => x.email===email);
+      if(u){
+        const np = prompt('Nova senha para '+u.username+' (mín. 6):');
+        if(np && np.length>=6){
+          u.password = np; store.set(USERS_KEY, users);
+          notify('Senha atualizada com sucesso.');
+        }else notify('Senha muito curta.');
+      }else notify('E-mail não encontrado.');
+    });
+
+    // Sessão persistente
+    const existing = session.get();
+    if(existing){ showApp(); }
+
+    // Navegação
+    $$$('#nav .item').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        $$$('#nav .item').forEach(i=>i.classList.remove('active'));
+        el.classList.add('active');
+        renderView(el.dataset.view);
+      });
+    });
+
+    // Configuração
+    function openConfigModal(){
+      const cfg = store.get(CFG_KEY, {company:'Multi Associados', theme:'dark', currency:'MZN', tz:'Africa/Maputo'});
+      $$('#cfgCompany').value = cfg.company;
+      $$('#cfgTheme').value = cfg.theme;
+      $$('#cfgCurrency').value = cfg.currency;
+      $$('#cfgTZ').value = cfg.tz;
+      $$('#modalBackdrop').style.display = 'flex';
+    }
+    $$('#cfgClose').addEventListener('click', ()=> $$('#modalBackdrop').style.display = 'none');
+    $$('#cfgSave').addEventListener('click', ()=>{
+      const cfg = {
+        company: $$('#cfgCompany').value.trim() || 'Multi Associados',
+        theme: $$('#cfgTheme').value,
+        currency: $$('#cfgCurrency').value.trim() || 'MZN',
+        tz: $$('#cfgTZ').value.trim() || 'Africa/Maputo'
+      };
+      store.set(CFG_KEY, cfg);
+      notify('Configurações salvas.');
+      $$('#modalBackdrop').style.display = 'none';
+      document.documentElement.style.filter = cfg.theme==='light' ? 'invert(1) hue-rotate(180deg)' : 'none';
+    });
+
+    // VIEWS de CRUD genérico
+    const VIEWS = {
+      clientes: { key:'ma:clientes', title:'Clientes', form:[
+        {label:'Nome', name:'nome'}, {label:'E-mail', name:'email'},
+        {label:'Telefone', name:'telefone'}, {label:'Documento (NUIT)', name:'nuit'}
+      ]},
+      contratos: { key:'ma:contratos', title:'Contratos', form:[
+        {label:'Cliente', name:'cliente'}, {label:'Número', name:'numero'},
+        {label:'Data início', name:'inicio'}, {label:'Data término', name:'fim'}
+      ]},
+      equipe: { key:'ma:equipe', title:'Equipe', form:[
+        {label:'Nome', name:'nome'}, {label:'Cargo', name:'cargo'}, {label:'E-mail', name:'email'}
+      ]},
+      gestao: { key:'ma:gestao', title:'Gestão', form:[
+        {label:'Processo', name:'processo'}, {label:'Status', name:'status'}, {label:'Responsável', name:'resp'}
+      ]},
+      financeiro: { key:'ma:financeiro', title:'Financeiro', form:[
+        {label:'Tipo', name:'tipo'}, {label:'Descrição', name:'desc'}, {label:'Valor (MZN)', name:'valor'}
+      ]},
+      reclamacoes: { key:'ma:reclamacoes', title:'Reclamações', form:[
+        {label:'Cliente', name:'cliente'}, {label:'Assunto', name:'assunto'}, {label:'Detalhes', name:'detalhes'}
+      ]},
+      projetos: { key:'ma:projetos', title:'Projetos', form:[
+        {label:'Nome', name:'nome'}, {label:'Cliente', name:'cliente'}, {label:'Status', name:'status'}
+      ]},
+      crm: { key:'ma:crm', title:'CRM (Oportunidades)', form:[
+        {label:'Contato', name:'contato'}, {label:'Empresa', name:'empresa'}, {label:'Etapa', name:'etapa'}
+      ]},
+      vendas: { key:'ma:vendas', title:'Vendas', form:[
+        {label:'Pedido', name:'pedido'}, {label:'Cliente', name:'cliente'}, {label:'Total (MZN)', name:'total'}
+      ]},
+      campanhas: { key:'ma:campanhas', title:'Campanhas', form:[
+        {label:'Nome', name:'nome'}, {label:'Canal', name:'canal'}, {label:'Budget (MZN)', name:'budget'}
+      ]},
+      relatorios: { key:'ma:relatorios', title:'Relatórios', form:[
+        {label:'Nome', name:'nome'}, {label:'Tipo', name:'tipo'}, {label:'Observação', name:'obs'}
+      ]},
+      documentos: { key:'ma:documentos', title:'Documentos', form:[
+        {label:'Título', name:'titulo'}, {label:'Tipo', name:'tipo'}, {label:'Link/Ref', name:'link'}
+      ]},
+      estoque: { key:'ma:estoque', title:'Estoque', form:[
+        {label:'Item', name:'item'}, {label:'Quantidade', name:'qtde'}, {label:'Local', name:'local'}
+      ]},
+      fornecedores: { key:'ma:fornecedores', title:'Fornecedores', form:[
+        {label:'Nome', name:'nome'}, {label:'Contato', name:'contato'}, {label:'E-mail', name:'email'}
+      ]},
+      suporte: { key:'ma:suporte', title:'Suporte', form:[
+        {label:'Assunto', name:'assunto'}, {label:'Detalhes', name:'detalhes'}, {label:'Prioridade', name:'prio'}
+      ]}
+    };
+
+    // Render CRUD genérico
+    function renderCrud(view){
+      const v = VIEWS[view];
+      if(!v){ $$('#view').innerHTML = '<div class="panel"><h2>Módulo não encontrado</h2></div>'; return; }
+      const data = store.get(v.key, []);
+      const formFields = v.form.map(f => `
+        <div><label>${f.label}</label><input name="${f.name}" type="text" placeholder="${f.label}"/></div>
+      `).join('');
+      $$('#view').innerHTML = `
+        <div class="panel">
+          <h2>${v.title}</h2>
+          <div class="actions">
+            <button class="btn ok" id="addItem">Adicionar</button>
+            <button class="btn warn" id="exportJSON">Exportar JSON</button>
+            <button class="btn danger" id="clearAll">Limpar tudo</button>
+          </div>
+          <div class="grid cols-3" id="formArea">${formFields}</div>
+        </div>
+        <div class="panel">
+          <h2>Registos</h2>
+          ${data.length===0 ? '<div class="empty">Nenhum registo ainda.</div>' : `
+            <table>
+              <thead>
+                <tr>${v.form.map(f=>`<th>${f.label}</th>`).join('')}<th>Ações</th></tr>
+              </thead>
+              <tbody>
+                ${data.map((row, idx)=>`
+                  <tr>
+                    ${v.form.map(f=>`<td>${row[f.name] ?? ''}</td>`).join('')}
+                    <td>
+                      <button class="btn" data-idx="${idx}" data-act="edit">Editar</button>
+                      <button class="btn danger" data-idx="${idx}" data-act="del">Apagar</button>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`}
+        </div>`;
+      $$('#addItem').addEventListener('click', ()=>{
+        const inputs = $$$('#formArea input'); const obj = {};
+        for(const i of inputs){ obj[i.name] = i.value.trim(); }
+        if(Object.values(obj).some(v=>v.length===0)) return notify('Preencha todos os campos.');
+        const curr = store.get(v.key, []); curr.push(obj); store.set(v.key, curr); renderCrud(view);
+      });
+      $$('#exportJSON').addEventListener('click', ()=>{
+        const curr = store.get(v.key, []);
+        const blob = new Blob([JSON.stringify(curr, null, 2)], {type:'application/json'});
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${view}.json`; a.click();
+      });
+      $$('#clearAll').addEventListener('click', ()=>{
+        if(confirm('Apagar todos os registos deste módulo?')){ store.set(v.key, []); renderCrud(view); }
+      });
+      $$$('button[data-act]').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          const idx = Number(b.dataset.idx); const act = b.dataset.act; const curr = store.get(v.key, []);
+          if(act==='del'){ curr.splice(idx,1); store.set(v.key, curr); renderCrud(view); }
+          else if(act==='edit'){
+            const row = curr[idx]; const edited = {};
+            for(const f of v.form){
+              const val = prompt(`Novo valor para ${f.label}:`, row[f.name] ?? ''); if(val===null) return;
+              edited[f.name] = val.trim();
+            }
+            curr[idx] = edited; store.set(v.key, curr); renderCrud(view);
+          }
+        });
+      });
+    }
+
+    // Usuários (cadastro separado do login)
+    function renderUsuarios(){
+      const users = store.get(USERS_KEY, []);
+      $$('#view').innerHTML = `
+        <div class="panel">
+          <h2>Usuários</h2>
+          <div class="actions">
+            <button class="btn ok" id="addUser">Adicionar</button>
+            <button class="btn warn" id="exportUsers">Exportar JSON</button>
+          </div>
+          <div class="grid cols-3" id="userForm">
+            <div><label>Nome</label><input name="name" type="text"/></div>
+            <div><label>E-mail</label><input name="email" type="email"/></div>
+            <div><label>Usuário</label><input name="username" type="text"/></div>
+            <div><label>Senha</label><input name="password" type="password" placeholder="mín. 6"/></div>
+            <div><label>Função</label>
+              <select name="role"><option value="user">user</option><option value="admin">admin</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Lista</h2>
+          ${users.length===0 ? '<div class="empty">Nenhum usuário.</div>' : `
+          <table>
+            <thead><tr><th>Nome</th><th>E-mail</th><th>Usuário</th><th>Função</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${users.map((u,idx)=>`
+                <tr>
+                  <td>${u.name}</td><td>${u.email}</td><td>${u.username}</td><td>${u.role||'user'}</td>
+                  <td>
+                    <button class="btn" data-idx="${idx}" data-act="edit">Editar</button>
+                    <button class="btn danger" data-idx="${idx}" data-act="del">Apagar</button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`}
+        </div>`;
+      $$('#addUser').addEventListener('click', ()=>{
+        const f = {}; $$$('#userForm [name]').forEach(i=> f[i.name]=i.value.trim());
+        if(!f.name||!f.email||!f.username||!f.password) return notify('Preencha todos os campos.');
+        if(f.password.length<6) return notify('Senha muito curta.');
+        const users = store.get(USERS_KEY, []);
+        if(users.find(x=>x.username===f.username)) return notify('Usuário já existe.');
+        users.push({id: cryptoRandomId(), ...f}); store.set(USERS_KEY, users); notify('Usuário criado.'); renderUsuarios();
+      });
+      $$('#exportUsers').addEventListener('click', ()=>{
+        const data = store.get(USERS_KEY, []);
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'usuarios.json'; a.click();
+      });
+      $$$('button[data-act]').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          const idx = Number(b.dataset.idx); const act = b.dataset.act; const users = store.get(USERS_KEY, []);
+          if(act==='del'){
+            if(users[idx].username==='admin') return notify('Não é possível apagar o admin padrão.');
+            users.splice(idx,1); store.set(USERS_KEY, users); renderUsuarios();
+          }else if(act==='edit'){
+            const u = users[idx];
+            const name = prompt('Nome:', u.name); if(name===null) return;
+            const email = prompt('E-mail:', u.email); if(email===null) return;
+            const username = prompt('Usuário:', u.username); if(username===null) return;
+            const role = prompt('Função (user/admin):', u.role||'user'); if(role===null) return;
+            u.name=name.trim(); u.email=email.trim(); u.username=username.trim(); u.role=(role==='admin'?'admin':'user');
+            store.set(USERS_KEY, users); renderUsuarios();
+          }
+        });
+      });
+    }
+
+    // Microcrédito — utilidades de taxa variável
+    function parseRates(csv, n){
+      // csv em porcentagens por período, ex: "2, 2.5, 2.5"
+      let arr = csv.split(',').map(x=>parseFloat(x.trim())).filter(x=>!isNaN(x)).map(x=>x/100);
+      if(arr.length===0) arr=[0];
+      if(arr.length<n){ const last=arr[arr.length-1]; while(arr.length<n) arr.push(last); }
+      return arr.slice(0,n);
+    }
+    function scheduleSimple(P, n, rates){
+      const principalPer = P/n;
+      let balance = P;
+      const rows = [];
+      for(let k=0; k<n; k++){
+        const i = rates[k];
+        const interest = P * i; // juros sobre o principal original
+        const payment = principalPer + interest;
+        balance = Math.max(0, balance - principalPer);
+        rows.push({parcela:k+1, taxa:i, principal:principalPer, juros:interest, total:payment, saldo:balance});
+      }
+      return rows;
+    }
+    function scheduleCompound(P, n, rates){
+      let B = P;
+      const rows = [];
+      for(let k=0; k<n; k++){
+        const i = rates[k];
+        const rem = n - k;
+        const PMT = i>0 ? (B * i) / (1 - Math.pow(1+i, -rem)) : (B / rem);
+        const interest = B * i;
+        const principal = PMT - interest;
+        B = Math.max(0, B - principal);
+        rows.push({parcela:k+1, taxa:i, principal:principal, juros:interest, total:PMT, saldo:B});
+      }
+      return rows;
+    }
+    function fmtMoney(x){ const cfg = store.get(CFG_KEY, {currency:'MZN'}); return `${cfg.currency} ${Number(x).toLocaleString('pt-PT', {minimumFractionDigits:2, maximumFractionDigits:2})}`; }
+    function pct(x){ return `${(x*100).toFixed(2)}%`; }
+
+    // Microcrédito — render
+    function renderMicrocredito(){
+      const beneficiarios = store.get(BENE_KEY, []);
+      const creditos = store.get(CRED_KEY, []);
+      const pagamentos = store.get(PAY_KEY, []);
+      $$('#view').innerHTML = `
+        <div class="panel">
+          <h2>Microcrédito</h2>
+          <div class="tabs">
+            <span class="tab active" data-tab="beneficiarios">Beneficiários</span>
+            <span class="tab" data-tab="creditos">Créditos</span>
+            <span class="tab" data-tab="pagamentos">Pagamentos</span>
+            <span class="tab" data-tab="simulador">Simulador</span>
+          </div>
+          <div id="mcContent"></div>
+        </div>
+      `;
+      const tabs = $$$('.tab');
+      tabs.forEach(t=> t.addEventListener('click', ()=>{
+        tabs.forEach(x=>x.classList.remove('active')); t.classList.add('active');
+        const tab = t.dataset.tab;
+        renderMicroTab(tab);
+      }));
+      renderMicroTab('beneficiarios');
+
+      function renderMicroTab(tab){
+        if(tab==='beneficiarios'){
+          $$('#mcContent').innerHTML = `
+            <div class="grid cols-3" id="beneForm">
+              <div><label>Nome</label><input name="nome" type="text"/></div>
+              <div><label>Documento (NUIT)</label><input name="nuit" type="text"/></div>
+              <div><label>Contato</label><input name="contato" type="text"/></div>
+              <div><label>Endereço</label><input name="endereco" type="text"/></div>
+              <div style="grid-column:1/-1"><button class="btn ok" id="beneAdd">Adicionar beneficiário</button></div>
+            </div>
+            <div style="margin-top:12px">
+              ${beneficiarios.length===0 ? '<div class="empty">Nenhum beneficiário cadastrado.</div>' : `
+              <table>
+                <thead><tr><th>Nome</th><th>NUIT</th><th>Contato</th><th>Endereço</th><th>Ações</th></tr></thead>
+                <tbody>
+                  ${beneficiarios.map((b,idx)=>`
+                    <tr>
+                      <td>${b.nome}</td><td>${b.nuit}</td><td>${b.contato}</td><td>${b.endereco}</td>
+                      <td>
+                        <button class="btn" data-idx="${idx}" data-act="edit">Editar</button>
+                        <button class="btn danger" data-idx="${idx}" data-act="del">Apagar</button>
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>`}
+            </div>
+          `;
+          $$('#beneAdd').addEventListener('click', ()=>{
+            const f={}; $$$('#beneForm [name]').forEach(i=> f[i.name]=i.value.trim());
+            if(!f.nome||!f.nuit||!f.contato||!f.endereco) return notify('Preencha todos os campos.');
+            const curr = store.get(BENE_KEY, []); curr.push({id: cryptoRandomId(), ...f}); store.set(BENE_KEY, curr); renderMicrocredito();
+          });
+          $$$('button[data-act]').forEach(b=>{
+            b.addEventListener('click', ()=>{
+              const idx=Number(b.dataset.idx); const act=b.dataset.act; const curr = store.get(BENE_KEY, []);
+              if(act==='del'){ curr.splice(idx,1); store.set(BENE_KEY, curr); renderMicrocredito(); }
+              else if(act==='edit'){
+                const r = curr[idx];
+                const nome=prompt('Nome:', r.nome); if(nome===null) return;
+                const nuit=prompt('NUIT:', r.nuit); if(nuit===null) return;
+                const contato=prompt('Contato:', r.contato); if(contato===null) return;
+                const endereco=prompt('Endereço:', r.endereco); if(endereco===null) return;
+                curr[idx]={...r, nome:nome.trim(), nuit:nuit.trim(), contato:contato.trim(), endereco:endereco.trim()};
+                store.set(BENE_KEY, curr); renderMicrocredito();
+              }
+            });
+          });
+        } else if(tab==='creditos'){
+          const beneOpts = beneficiarios.map(b=>`<option value="${b.id}">${b.nome} — ${b.nuit}</option>`).join('');
+          $$('#mcContent').innerHTML = `
+            <div class="grid cols-3" id="credForm">
+              <div><label>Beneficiário</label><select name="beneId">${beneOpts || '<option value="">Cadastre beneficiários primeiro</option>'}</select></div>
+              <div><label>Valor (principal)</label><input name="principal" type="number" min="0" step="0.01"/></div>
+              <div><label>Prazo (meses)</label><input name="prazo" type="number" min="1"/></div>
+              <div><label>Taxas por período (%)</label><input name="taxas" type="text" placeholder="ex.: 2, 2, 2.5"/></div>
+              <div><label>Amortização</label><select name="tipo"><option value="simples">simples</option><option value="composto">composto</option></select></div>
+              <div><label>Data início</label><input name="inicio" type="date"/></div>
+              <div><label>Finalidade</label><input name="finalidade" type="text"/></div>
+              <div><label>Status</label><select name="status"><option value="ativo">ativo</option><option value="quitado">quitado</option><option value="inadimplente">inadimplente</option></select></div>
+              <div style="grid-column:1/-1"><button class="btn ok" id="credAdd">Criar crédito</button></div>
+            </div>
+            <div style="margin-top:12px">
+              ${creditos.length===0 ? '<div class="empty">Nenhum crédito.</div>' : `
+              <table>
+                <thead><tr>
+                  <th>Beneficiário</th><th>Principal</th><th>Prazo</th><th>Amortização</th><th>Status</th><th>Saldo</th><th>Ações</th>
+                </tr></thead>
+                <tbody>
+                  ${creditos.map((c,idx)=>{
+                    const b = beneficiarios.find(x=>x.id===c.beneId);
+                    return `
+                    <tr>
+                      <td>${b ? b.nome : '—'}</td>
+                      <td>${fmtMoney(c.principal)}</td>
+                      <td>${c.prazo}m</td>
+                      <td>${c.tipo}</td>
+                      <td>${c.status}</td>
+                      <td>${fmtMoney(c.saldo ?? c.principal)}</td>
+                      <td>
+                        <button class="btn" data-idx="${idx}" data-act="ver">Ver plano</button>
+                        <button class="btn" data-idx="${idx}" data-act="edit">Editar</button>
+                        <button class="btn danger" data-idx="${idx}" data-act="del">Apagar</button>
+                      </td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>`}
+            </div>
+          `;
+          $$('#credAdd').addEventListener('click', ()=>{
+            const f={}; $$$('#credForm [name]').forEach(i=> f[i.name]=i.value.trim());
+            if(!f.beneId||!f.principal||!f.prazo||!f.taxas||!f.tipo||!f.inicio||!f.finalidade) return notify('Preencha todos os campos.');
+            const principal = parseFloat(f.principal); const prazo = parseInt(f.prazo);
+            if(isNaN(principal)||principal<=0||isNaN(prazo)||prazo<=0) return notify('Principal/prazo inválidos.');
+            const curr = store.get(CRED_KEY, []);
+            const novo = {id: cryptoRandomId(), beneId:f.beneId, principal, prazo, taxas:f.taxas, tipo:f.tipo, inicio:f.inicio, finalidade:f.finalidade, status:f.status, saldo:principal};
+            curr.push(novo); store.set(CRED_KEY, curr); notify('Crédito criado.'); renderMicrocredito();
+          });
+          $$$('button[data-act]').forEach(b=>{
+            b.addEventListener('click', ()=>{
+              const idx=Number(b.dataset.idx); const act=b.dataset.act; const curr = store.get(CRED_KEY, []);
+              if(act==='del'){ curr.splice(idx,1); store.set(CRED_KEY, curr); renderMicrocredito(); }
+              else if(act==='edit'){
+                const r = curr[idx];
+                const status = prompt('Status (ativo/quitado/inadimplente):', r.status); if(status===null) return;
+                r.status = ['ativo','quitado','inadimplente'].includes(status) ? status : r.status;
+                store.set(CRED_KEY, curr); renderMicrocredito();
+              } else if(act==='ver'){
+                const c = curr[idx];
+                const rates = parseRates(c.taxas, c.prazo);
+                const rows = c.tipo==='simples' ? scheduleSimple(c.principal, c.prazo, rates) : scheduleCompound(c.principal, c.prazo, rates);
+                const table = `
+                  <div class="panel">
+                    <h2>Plano de parcelas — ${c.tipo}</h2>
+                    <table>
+                      <thead><tr><th>#</th><th>Taxa</th><th>Principal</th><th>Juros</th><th>Parcela</th><th>Saldo</th></tr></thead>
+                      <tbody>
+                        ${rows.map(r=>`
+                          <tr>
+                            <td>${r.parcela}</td><td>${pct(r.taxa)}</td><td>${fmtMoney(r.principal)}</td><td>${fmtMoney(r.juros)}</td><td>${fmtMoney(r.total)}</td><td>${fmtMoney(r.saldo)}</td>
+                          </tr>`).join('')}
+                      </tbody>
+                    </table>
+                  </div>`;
+                const content = document.createElement('div'); content.innerHTML = table; $$('#mcContent').appendChild(content);
+              }
+            });
+          });
+        } else if(tab==='pagamentos'){
+          const credOpts = creditos.map(c=>{
+            const b = beneficiarios.find(x=>x.id===c.beneId);
+            return `<option value="${c.id}">${b?b.nome:'—'} — ${fmtMoney(c.principal)} (${c.tipo}) [Saldo: ${fmtMoney(c.saldo ?? c.principal)}]</option>`;
+          }).join('');
+          $$('#mcContent').innerHTML = `
+            <div class="grid cols-3" id="payForm">
+              <div><label>Crédito</label><select name="credId">${credOpts || '<option value="">Cadastre créditos primeiro</option>'}</select></div>
+              <div><label>Data</label><input name="data" type="date"/></div>
+              <div><label>Valor pago</label><input name="valor" type="number" min="0" step="0.01"/></div>
+              <div><label>Método</label><input name="metodo" type="text" placeholder="ex.: M-Pesa, Transferência"/></div>
+              <div><label>Observação</label><input name="obs" type="text"/></div>
+              <div style="grid-column:1/-1"><button class="btn ok" id="payAdd">Registrar pagamento</button></div>
+            </div>
+            <div style="margin-top:12px">
+              ${pagamentos.length===0 ? '<div class="empty">Nenhum pagamento registrado.</div>' : `
+              <table>
+                <thead><tr><th>Crédito</th><th>Data</th><th>Valor</th><th>Método</th><th>Obs</th><th>Ações</th></tr></thead>
+                <tbody>
+                  ${pagamentos.map((p,idx)=>{
+                    const c = creditos.find(x=>x.id===p.credId);
+                    const b = beneficiarios.find(x=>x.id===c?.beneId);
+                    return `
+                    <tr>
+                      <td>${b?b.nome:'—'}</td>
+                      <td>${p.data}</td>
+                      <td>${fmtMoney(p.valor)}</td>
+                      <td>${p.metodo}</td>
+                      <td>${p.obs||''}</td>
+                      <td><button class="btn danger" data-idx="${idx}" data-act="del">Apagar</button></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>`}
+            </div>
+          `;
+          $$('#payAdd').addEventListener('click', ()=>{
+            const f={}; $$$('#payForm [name]').forEach(i=> f[i.name]=i.value.trim());
+            if(!f.credId||!f.data||!f.valor||!f.metodo) return notify('Preencha crédito, data, valor e método.');
+            const valor = parseFloat(f.valor); if(isNaN(valor)||valor<=0) return notify('Valor inválido.');
+            const curr = store.get(PAY_KEY, []); curr.push({id: cryptoRandomId(), credId:f.credId, data:f.data, valor, metodo:f.metodo, obs:f.obs||''});
+            store.set(PAY_KEY, curr);
+            // Atualiza saldo do crédito
+            const creds = store.get(CRED_KEY, []);
+            const c = creds.find(x=>x.id===f.credId);
+            if(c){ c.saldo = Math.max(0, (c.saldo ?? c.principal) - valor); if(c.saldo===0) c.status='quitado'; store.set(CRED_KEY, creds); }
+            notify('Pagamento registrado.'); renderMicrocredito();
+          });
+          $$$('button[data-act]').forEach(b=>{
+            b.addEventListener('click', ()=>{
+              const idx=Number(b.dataset.idx); const act=b.dataset.act; const curr = store.get(PAY_KEY, []);
+              if(act==='del'){
+                // Reverte saldo
+                const p = curr[idx]; const creds = store.get(CRED_KEY, []);
+                const c = creds.find(x=>x.id===p.credId);
+                if(c){ c.saldo = (c.saldo ?? c.principal) + p.valor; if(c.saldo>0 && c.status==='quitado') c.status='ativo'; store.set(CRED_KEY, creds); }
+                curr.splice(idx,1); store.set(PAY_KEY, curr); renderMicrocredito();
+              }
+            });
+          });
+        } else if(tab==='simulador'){
+          $$('#mcContent').innerHTML = `
+            <div class="grid cols-3" id="simForm">
+              <div><label>Valor (principal)</label><input name="principal" type="number" min="0" step="0.01"/></div>
+              <div><label>Prazo (meses)</label><input name="prazo" type="number" min="1"/></div>
+              <div><label>Taxas por período (%)</label><input name="taxas" type="text" placeholder="ex.: 2, 2, 2.5"/></div>
+              <div><label>Tipo</label><select name="tipo"><option value="simples">simples</option><option value="composto">composto</option></select></div>
+              <div style="grid-column:1/-1"><button class="btn ok" id="simRun">Simular</button></div>
+            </div>
+            <div id="simOut" style="margin-top:12px"></div>
+          `;
+          $$('#simRun').addEventListener('click', ()=>{
+            const f={}; $$$('#simForm [name]').forEach(i=> f[i.name]=i.value.trim());
+            if(!f.principal||!f.prazo||!f.taxas||!f.tipo) return notify('Preencha todos os campos.');
+            const P = parseFloat(f.principal); const n = parseInt(f.prazo);
+            if(isNaN(P)||P<=0||isNaN(n)||n<=0) return notify('Principal/prazo inválidos.');
+            const rates = parseRates(f.taxas, n);
+            const rows = f.tipo==='simples' ? scheduleSimple(P, n, rates) : scheduleCompound(P, n, rates);
+            const totalPago = rows.reduce((s,r)=> s+r.total, 0);
+            const jurosTotais = rows.reduce((s,r)=> s+r.juros, 0);
+            $$('#simOut').innerHTML = `
+              <div class="panel">
+                <h2>Resultado da simulação — ${f.tipo}</h2>
+                <div class="pills">
+                  <span class="pill">Principal: ${fmtMoney(P)}</span>
+                  <span class="pill">Prazo: ${n} meses</span>
+                  <span class="pill">Juros totais: ${fmtMoney(jurosTotais)}</span>
+                  <span class="pill">Total pago: ${fmtMoney(totalPago)}</span>
+                </div>
+                <table style="margin-top:10px">
+                  <thead><tr><th>#</th><th>Taxa</th><th>Principal</th><th>Juros</th><th>Parcela</th><th>Saldo</th></tr></thead>
+                  <tbody>
+                    ${rows.map(r=>`
+                      <tr>
+                        <td>${r.parcela}</td><td>${pct(r.taxa)}</td><td>${fmtMoney(r.principal)}</td><td>${fmtMoney(r.juros)}</td><td>${fmtMoney(r.total)}</td><td>${fmtMoney(r.saldo)}</td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          });
+        }
+      }
+    }
+
+    // Busca global: filtra a tabela atual
+    $$('#globalSearch').addEventListener('input', (e)=>{
+      const q = e.target.value.trim().toLowerCase();
+      const rows = $$$('tbody tr');
+      rows.forEach(r=>{
+        const text = r.textContent.toLowerCase();
+        r.style.display = text.includes(q) ? '' : 'none';
+      });
+    });
+
+    // Logout
+    $$('#logoutBtn').addEventListener('click', ()=>{ session.clear(); showGate(); });
+
+    // Renderizador principal
+    function renderView(view){
+      if(view==='config'){ openConfigModal(); return; }
+      if(view==='usuarios'){ renderUsuarios(); return; }
+      if(view==='microcredito'){ renderMicrocredito(); return; }
+      // genéricos
+      if(VIEWS[view]){ renderCrud(view); return; }
+      $$('#view').innerHTML = '<div class="panel"><h2>Módulo não encontrado</h2></div>';
+    }
+
+    // Inicializa primeira view
+    renderView('clientes');
+  </script>
+</body>
+</html>
